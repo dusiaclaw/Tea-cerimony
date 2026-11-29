@@ -42,6 +42,12 @@ h1{font:700 30px/1.05 "Noto Serif SC",serif;margin:0;text-wrap:balance}
 .step button{min-height:44px;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:700 20px Figtree,sans-serif;cursor:pointer}
 .step button:disabled{opacity:.35}
 .step output{font:700 20px Figtree,sans-serif}
+.tunes{display:grid;gap:6px;margin:10px 0}
+.tunes button{display:grid;text-align:start;gap:1px;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.tunes button small{font-weight:400;font-size:13px;color:var(--soft)}
+.tunes button[aria-checked=true]{border-color:var(--tea2);box-shadow:inset 0 0 0 2px var(--tea2)}
+.tunes.off{opacity:.45;pointer-events:none}
+#prev{width:100%}
 .cup svg{position:absolute;inset:0;width:100%;height:100%}
 .read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .time{font:700 clamp(56px,18vw,84px)/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -159,7 +165,10 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
       <div class="sec"><b>Steeps per ceremony</b>
         <div class="step"><button id="sMinus" aria-label="Fewer steeps">−</button><output id="sCount" aria-live="polite"></output><button id="sPlus" aria-label="More steeps">+</button></div>
       </div>
-      <div class="sec"><label class="sw"><span><b>Temple sounds</b><br><small style="color:var(--soft);font-size:14px">Breeze and bells while steeping, a gong when it is time to pour</small></span><input type="checkbox" id="snd"></label></div>
+      <div class="sec"><label class="sw"><span><b>Sounds</b><br><small style="color:var(--soft);font-size:14px">A tune while steeping, and a gong when it is time to pour</small></span><input type="checkbox" id="snd"></label>
+        <div class="tunes" id="tunes" role="radiogroup" aria-label="Steeping tune"></div>
+        <button class="btn" id="prev" type="button">▶ Preview</button>
+      </div>
       <div class="sec"><b>Updates</b>
         <div class="vrow"><span>Version <strong id="ver"></strong></span><button class="btn" id="chk">Check for updates</button></div>
         <p id="upd" aria-live="polite"></p>
@@ -173,7 +182,7 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
 
 <script>
 {
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.3.0';
 // On GitHub Pages, ask the site itself, so an update is only offered once it is actually published there.
 const ON_PAGES=location.protocol==='https:'&&location.hostname.endsWith('github.io');
 const VERSION_URL=ON_PAGES?'version.json':'https://raw.githubusercontent.com/dusiaclaw/Tea-cerimony/main/version.json';
@@ -210,8 +219,8 @@ function schedule(t){const a=[];for(let i=0;i<nSteeps;i++)a.push(i<t.steeps.leng
 function tasteFor(t,n){let r='';for(const [from,txt] of t.taste)if(n>=from)r=txt;return r}
 const $=id=>document.getElementById(id);
 const C=245.04;
-let theme='auto',sound=true,teaKey='tgy',idx=0,dur=0,left=0,endAt=0,state='idle',tick=null,ac=null,lock=null,adj={};
-try{const s=JSON.parse(localStorage.getItem('gongfu')||'{}');if(TEAS[s.tea])teaKey=s.tea;if(Number.isInteger(s.idx))idx=s.idx;if(s.sound===false)sound=false;if(['auto','light','dark'].includes(s.theme))theme=s.theme;if(Number.isInteger(s.steeps)&&s.steeps>=STEEP_MIN&&s.steeps<=STEEP_MAX)nSteeps=s.steeps}catch(e){}
+let theme='auto',sound=true,tune='bells',teaKey='tgy',idx=0,dur=0,left=0,endAt=0,state='idle',tick=null,ac=null,lock=null,adj={};
+try{const s=JSON.parse(localStorage.getItem('gongfu')||'{}');if(TEAS[s.tea])teaKey=s.tea;if(Number.isInteger(s.idx))idx=s.idx;if(s.sound===false)sound=false;if(typeof s.tune==='string'&&['bells','guzheng','flute','rain','bowl','rotate'].includes(s.tune))tune=s.tune;if(['auto','light','dark'].includes(s.theme))theme=s.theme;if(Number.isInteger(s.steeps)&&s.steeps>=STEEP_MIN&&s.steeps<=STEEP_MAX)nSteeps=s.steeps}catch(e){}
 
 function steps(){
   const t=TEAS[teaKey];
@@ -220,13 +229,13 @@ function steps(){
     {k:'Leaves',h:'Add the leaves',p:teaKey==='tgy'?'Empty one whole packet into the warm teapot. The tight balls will expand a lot.':'Fill the teapot about ¼ to ⅓ with leaves.'},
     {k:'Rinse',h:'Rinse — wake the tea',t:t.rinse,p:'Pour hot water just to cover the leaves, lid on, and pour it straight out into the pitcher. Discard. (Skip this for delicate green teas.)'}
   ];
-  schedule(t).forEach((s,i)=>a.push({k:'Steep '+(i+1),h:'Steep '+(i+1)+' of '+nSteeps,t:s,
+  schedule(t).forEach((s,i)=>a.push({n:i+1,k:'Steep '+(i+1),h:'Steep '+(i+1)+' of '+nSteeps,t:s,
     p:'Fill the teapot, lid on, and tap the cup or Start. When the gong sounds, pour everything into the glass pitcher, then into the cups.',
     taste:tasteFor(t,i+1),fact:FACTS[i%FACTS.length]}));
   a.push({k:'Finish',h:'Leaves are spent',p:'When the flavour fades, the session is over. Tip the leaves out, rinse the teapot with hot water and let it air-dry with the lid off.'});
   return a;
 }
-function save(){try{localStorage.setItem('gongfu',JSON.stringify({tea:teaKey,idx,sound,theme,steeps:nSteeps}))}catch(e){}}
+function save(){try{localStorage.setItem('gongfu',JSON.stringify({tea:teaKey,idx,sound,theme,steeps:nSteeps,tune}))}catch(e){}}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
 
 function render(){
@@ -243,7 +252,7 @@ function render(){
   if(!timed){$('time').textContent=idx===a.length-1?'完':'·';$('lab').textContent=idx===a.length-1?'Enjoy':'No timer';
     $('go').textContent=idx===a.length-1?'Start again':'Done →';ring(0);$('pool').setAttribute('opacity',0);return}
   if(state==='idle'){dur=dur||st.t;left=dur;$('go').textContent='Start';$('lab').textContent=st.k+' · tap start'}
-  if(state==='run'){$('go').textContent='Pause';$('lab').textContent=st.k}
+  if(state==='run'){$('go').textContent='Pause';$('lab').textContent=st.k+(sound?' · '+tuneName(tuneFor(idx)):'')}
   if(state==='paused'){$('go').textContent='Resume';$('lab').textContent='Paused'}
   if(state==='pour'){$('go').textContent=idx===a.length-2?'Finish':'Next steep →';$('lab').textContent='Pour into the pitcher'}
   $('time').textContent=state==='pour'?'Pour':fmt(left);
@@ -253,31 +262,100 @@ function render(){
 function ring(f){$('liq').setAttribute('stroke-dashoffset',String(C*(1-Math.max(0,Math.min(1,f)))))}
 
 /* Sounds: all synthesised — soft breeze + distant temple wind bells while steeping, a gong when it is time to pour */
-let amb=null,bellT=null,master=null;
+let amb=null,master=null,prevT=null;
+const TUNES=[
+  {id:'bells',name:'Temple bells',desc:'A soft breeze and distant wind bells'},
+  {id:'guzheng',name:'Guzheng',desc:'A slow melody on the plucked zither'},
+  {id:'flute',name:'Bamboo flute',desc:'Gentle phrases on the dizi'},
+  {id:'rain',name:'Rain on the roof',desc:'Light rain and falling drops'},
+  {id:'bowl',name:'Singing bowl',desc:'Deep bowl tones that slowly fade'},
+  {id:'rotate',name:'Rotation',desc:'A different tune for every steep'}];
+const tuneName=id=>(TUNES.find(t=>t.id===id)||TUNES[0]).name;
+function tuneFor(i){if(tune!=='rotate')return tune;const st=steps()[i];
+  return st&&st.n?TUNES[(st.n-1)%(TUNES.length-1)].id:'bells'}
 function out(){if(!master){master=ac.createGain();master.gain.value=1;
   const rev=ac.createConvolver(),len=ac.sampleRate*2.5,b=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
   rev.buffer=b;const wet=ac.createGain();wet.gain.value=.35;
   master.connect(ac.destination);master.connect(rev).connect(wet).connect(ac.destination)}return master}
-function tone(f,t0,dec,vol,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;
+function tone(f,t0,dec,vol,type,dest){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);
-  o.connect(g).connect(out());o.start(t0);o.stop(t0+dec+.05);return o}
-function bell(){if(!ac||!amb)return;
-  const notes=[1046.5,1174.7,1318.5,1568,1760,2093],n=1+Math.floor(Math.random()*3);
-  for(let k=0;k<n;k++){const f=notes[Math.floor(Math.random()*notes.length)],t0=ac.currentTime+k*(.18+Math.random()*.35),v=.018+Math.random()*.02;
-    tone(f,t0,3.2,v);tone(f*2.76,t0,1.4,v*.35);tone(f*5.4,t0,.6,v*.15)}
-  bellT=setTimeout(bell,2200+Math.random()*4200)}
-function ambient(on){
-  if(!on||!sound||!ac){if(amb){const a=amb;amb=null;const t=ac.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(.0001,t,.4);setTimeout(()=>{try{a.src.stop();a.lfo.stop()}catch(e){}},1500)}clearTimeout(bellT);return}
-  if(amb)return;
-  const len=ac.sampleRate*4,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);let last=0;
-  for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5}
-  const src=ac.createBufferSource();src.buffer=b;src.loop=true;
-  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;
-  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.09;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);
-  const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+2);
-  src.connect(bp).connect(g).connect(out());src.start();lfo.start();amb={src,lfo,g};
-  bellT=setTimeout(bell,900)}
+  o.connect(g).connect(dest||out());o.start(t0);o.stop(t0+dec+.05);return o}
+function noise(sec,brown){const len=ac.sampleRate*sec,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){const w=Math.random()*2-1;if(brown){last=(last+.02*w)/1.02;d[i]=last*3.5}else d[i]=w}
+  const src=ac.createBufferSource();src.buffer=b;src.loop=true;return src}
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const ENG={
+  bells(c){
+    const src=noise(4,true),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.09;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);
+    const g=ac.createGain();g.gain.value=.22;src.connect(bp).connect(g).connect(c.g);src.start();lfo.start();c.nodes.push(src,lfo);
+    const notes=[1046.5,1174.7,1318.5,1568,1760,2093];
+    c.every(()=>{const n=1+Math.floor(Math.random()*3);
+      for(let k=0;k<n;k++){const f=pick(notes),t0=ac.currentTime+k*rnd(.18,.53),v=rnd(.018,.038);
+        tone(f,t0,3.2,v,'sine',c.g);tone(f*2.76,t0,1.4,v*.35,'sine',c.g);tone(f*5.4,t0,.6,v*.15,'sine',c.g)}},2200,6400);
+  },
+  guzheng(c){
+    const notes=[220,246.94,293.66,329.63,369.99,440,493.88,587.33,659.25];let pi=5;
+    const pluck=(f,t0,v)=>{const o=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();
+      o.type='sawtooth';o2.type='triangle';o.frequency.setValueAtTime(f*1.015,t0);o.frequency.exponentialRampToValueAtTime(f,t0+.09);
+      o2.frequency.value=f*2;lp.type='lowpass';lp.Q.value=2;lp.frequency.setValueAtTime(f*9,t0);lp.frequency.exponentialRampToValueAtTime(f*1.4,t0+.7);
+      g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+2.8);
+      const g2=ac.createGain();g2.gain.value=.25;o2.connect(g2).connect(lp);o.connect(lp).connect(g).connect(c.g);
+      o.start(t0);o2.start(t0);o.stop(t0+2.9);o2.stop(t0+2.9)};
+    c.every(()=>{if(Math.random()<.15)return;pi=Math.max(0,Math.min(notes.length-1,pi+pick([-2,-1,-1,1,1,2,0])));
+      const t0=ac.currentTime+.02;pluck(notes[pi],t0,.07);
+      if(Math.random()<.25)pluck(notes[pi]/2,t0+.12,.05);
+      if(Math.random()<.2)pluck(notes[Math.min(notes.length-1,pi+1)],t0+.22,.045)},550,1400);
+  },
+  flute(c){
+    const notes=[440,493.88,554.37,659.25,739.99,880,987.77];
+    const o=ac.createOscillator(),o2=ac.createOscillator(),vg=ac.createGain(),g2=ac.createGain();
+    o.type='sine';o2.type='triangle';g2.gain.value=.18;vg.gain.value=0;
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.value=5;lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+    const br=noise(2,false),bp=ac.createBiquadFilter(),bg=ac.createGain();bp.type='bandpass';bp.Q.value=6;bg.gain.value=.25;
+    o.connect(vg);o2.connect(g2).connect(vg);br.connect(bp).connect(bg).connect(vg);vg.connect(c.g);
+    o.frequency.value=o2.frequency.value=bp.frequency.value=659.25;
+    [o,o2,lfo,br].forEach(n=>{n.start();c.nodes.push(n)});
+    let pi=3;
+    const phrase=()=>{if(!c.alive)return;let t=ac.currentTime+.1;const n=3+Math.floor(Math.random()*4);
+      for(let k=0;k<n;k++){pi=Math.max(0,Math.min(notes.length-1,pi+pick([-2,-1,1,1,2,-1])));const f=notes[pi],d=rnd(.6,1.5)*(k===n-1?1.8:1);
+        [o.frequency,o2.frequency,bp.frequency].forEach(p=>p.setTargetAtTime(f,t,.035));
+        vg.gain.setTargetAtTime(.012,t-.03,.02);vg.gain.setTargetAtTime(.075,t+.02,.07);t+=d}
+      vg.gain.setTargetAtTime(0,t,.3);
+      c.timers.push(setTimeout(phrase,(t-ac.currentTime)*1000+rnd(1500,3500)))};
+    c.timers.push(setTimeout(phrase,500));
+  },
+  rain(c){
+    const w=noise(3,false),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain();
+    hp.type='highpass';hp.frequency.value=900;lp.type='lowpass';lp.frequency.value=5500;g.gain.value=.035;
+    w.connect(hp).connect(lp).connect(g).connect(c.g);
+    const b=noise(4,true),lp2=ac.createBiquadFilter(),g2=ac.createGain();lp2.type='lowpass';lp2.frequency.value=380;g2.gain.value=.12;
+    b.connect(lp2).connect(g2).connect(c.g);w.start();b.start();c.nodes.push(w,b);
+    c.every(()=>{const t0=ac.currentTime+.01,f=rnd(1400,3200),o=ac.createOscillator(),gg=ac.createGain();
+      o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f*.55,t0+.07);
+      gg.gain.setValueAtTime(.0001,t0);gg.gain.exponentialRampToValueAtTime(rnd(.012,.035),t0+.004);gg.gain.exponentialRampToValueAtTime(.0001,t0+.14);
+      o.connect(gg).connect(c.g);o.start(t0);o.stop(t0+.16)},90,650);
+  },
+  bowl(c){
+    const roots=[174.61,196,220];
+    c.every(()=>{const f=pick(roots),t0=ac.currentTime+.02;
+      [[1,10,.09],[2.71,7,.038],[5.2,3.5,.015]].forEach(([r,dec,v])=>{tone(f*r,t0,dec,v,'sine',c.g);tone(f*r+1.3,t0,dec,v*.8,'sine',c.g)})},6000,9500);
+  }
+};
+function ambient(on,id){
+  clearTimeout(prevT);
+  if(amb){const a=amb;amb=null;a.stop()}
+  if(!on||!sound||!ac)return;
+  id=ENG[id]?id:'bells';
+  const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(1,t+1.5);g.connect(out());
+  const c={g,timers:[],nodes:[],alive:true,
+    every(fn,min,max){const loop=()=>{if(!c.alive)return;fn();c.timers.push(setTimeout(loop,rnd(min,max)))};c.timers.push(setTimeout(loop,300))}};
+  try{ENG[id](c)}catch(e){}
+  amb={id,stop(){c.alive=false;c.timers.forEach(clearTimeout);const t=ac.currentTime;
+    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(g.gain.value,.0001),t);g.gain.exponentialRampToValueAtTime(.0001,t+.8);
+    setTimeout(()=>{c.nodes.forEach(n=>{try{n.stop()}catch(e){}});try{g.disconnect()}catch(e){}},1000)}};
+}
 function gong(){if(!ac)return;const t0=ac.currentTime+.05,f=82;
   [[1,7,.22],[1.47,5.5,.12],[2.09,4.5,.09],[2.76,3.5,.07],[3.62,2.8,.05],[4.53,2,.035],[5.9,1.4,.02]].forEach(([r,dec,v],i)=>{
     const o=tone(f*r,t0,dec,v,i?'sine':'triangle');o.frequency.setValueAtTime(f*r*1.012,t0);o.frequency.exponentialRampToValueAtTime(f*r,t0+1.2)});
@@ -297,7 +375,7 @@ function loop(){left=(endAt-Date.now())/1000;
   if(left<=0){clearInterval(tick);tick=null;left=0;state='pour';chime();wake(false)}render()}
 function start(){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}
-  endAt=Date.now()+left*1000;state='run';tick=setInterval(loop,200);wake(true);ambient(true);render()}
+  endAt=Date.now()+left*1000;state='run';tick=setInterval(loop,200);wake(true);ambient(true,tuneFor(idx));render()}
 function stop(){clearInterval(tick);tick=null;wake(false);if(ac)ambient(false)}
 function go(i){stop();idx=Math.max(0,Math.min(steps().length-1,i));state='idle';dur=0;save();render()}
 
@@ -325,7 +403,18 @@ $('plus').addEventListener('click',()=>nudge(5));
 $('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
 $('reset').addEventListener('click',()=>go(0));
 $('snd').checked=sound;
-$('snd').addEventListener('change',e=>{sound=e.target.checked;save();if(state==='run'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(ac)ambient(sound)}});
+function ensureAC(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}return ac}
+function tunesUI(){$('tunes').innerHTML=TUNES.map(t=>`<button type="button" role="radio" data-t="${t.id}" aria-checked="${t.id===tune}"><b>${t.name}</b><small>${t.desc}</small></button>`).join('');
+  $('tunes').classList.toggle('off',!sound);$('prev').disabled=!sound;$('prev').textContent=amb&&state!=='run'?'■ Stop preview':'▶ Preview'}
+function liveTune(){if(state==='run'&&ensureAC()){ambient(sound,tuneFor(idx));render()}}
+$('snd').addEventListener('change',e=>{sound=e.target.checked;save();if(!sound)ambient(false);tunesUI();liveTune()});
+$('tunes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tune=b.dataset.t;save();
+  if(state!=='run'&&amb)preview(true);tunesUI();liveTune()});
+function preview(force){if(state==='run'||!sound)return;if(amb&&!force){ambient(false);tunesUI();return}
+  if(!ensureAC())return;const id=tune==='rotate'?TUNES[Math.floor(Math.random()*(TUNES.length-1))].id:tune;
+  ambient(true,id);prevT=setTimeout(()=>{if(state!=='run'){ambient(false);tunesUI()}},9000);tunesUI()}
+$('prev').addEventListener('click',()=>preview(false));
+tunesUI();
 function applyTheme(){const r=document.documentElement;if(theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',theme);
   for(const b of $('theme').children)b.setAttribute('aria-pressed',String(b.dataset.v===theme))}
 $('theme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;theme=b.dataset.v;save();applyTheme()});
