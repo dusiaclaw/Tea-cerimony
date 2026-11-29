@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20352c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gongfu steep timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, unhurried, a quiet tea-table companion
+   IDEA: looking down into a celadon tasting cup on a wooden tray
+   PICTURE: the cup itself — tea liquor ring drains as the steep counts down
+   COLOUR and TYPE: celadon jade ground, deep jade ink, amber tea-liquor accent; Noto Serif SC + Figtree
+   LAYOUT: title, step strip, big cup timer, controls, then the instruction for this step */
+:root{color-scheme:light dark;
+--bg:light-dark(#dfe9e0,#121b17);--ink:light-dark(#20352c,#e3ede5);--soft:light-dark(#4f6a5d,#a7bdb0);
+--glaze:light-dark(#b9d2bf,#2c4338);--glaze2:light-dark(#9cbfa6,#3b5a4b);--rim:light-dark(#f2f7f2,#5c7d6c);
+--tea:#d59a2a;--tea2:#a8691a;--card:light-dark(#f3f8f3,#1b2721);--line:light-dark(#c2d5c6,#2c3d35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+h1{font:700 30px/1.05 "Noto Serif SC",serif;margin:0;text-wrap:balance}
+.sub{color:var(--soft);margin:4px 0 0;font-size:15px}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
+.steps button{flex:none;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:999px;padding:6px 12px;font:600 13px Figtree,sans-serif;min-height:34px;cursor:pointer}
+.steps button.done{color:var(--ink);background:var(--glaze)}
+.steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cup{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:18px auto 8px}
+.cup svg{position:absolute;inset:0;width:100%;height:100%}
+.read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.time{font:700 clamp(56px,18vw,84px)/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lab{font-size:15px;color:var(--soft);margin-top:6px;font-weight:600}
+.pour .time{color:var(--tea2)}
+.pour .cup{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.pour .cup{animation:none}#liq{transition:none!important}}
+.ctl{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:10px;align-items:center;margin-top:8px}
+button{font-family:inherit}
+.main{min-height:58px;border:0;border-radius:16px;background:var(--ink);color:var(--bg);font:700 19px Figtree,sans-serif;cursor:pointer}
+.adj{min-height:58px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:600 16px Figtree,sans-serif;cursor:pointer}
+.adj:disabled{opacity:.35}
+button:focus-visible,select:focus-visible{outline:3px solid var(--tea);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:18px}
+.card h2{font:700 19px/1.2 "Noto Serif SC",serif;margin:0 0 6px}
+.card p{margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.facts span{background:var(--glaze);border-radius:10px;padding:4px 10px;font-size:14px;font-weight:600;white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:18px}
+select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;flex:1 1 220px}
+.link{background:none;border:0;color:var(--soft);font:600 15px Figtree,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gear{position:relative;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.gear.dot::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--tea)}
+.sheet{position:fixed;inset:0;background:rgb(10 20 15/.45);display:grid;align-items:end;justify-items:center;z-index:9;padding:12px}
+.sheet[hidden]{display:none}
+@media(min-width:600px){.sheet{align-items:center}}
+.panel{width:min(100%,460px);background:var(--card);color:var(--ink);border-radius:22px;padding:18px 20px 22px;box-shadow:0 20px 60px rgb(0 0 0/.3);max-height:90vh;overflow:auto}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.ph h2{font:700 22px/1.2 "Noto Serif SC",serif;margin:0}
+.x{width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:28px;cursor:pointer;border-radius:12px}
+.sec{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:12px}
+.sec>b{display:block;font-size:15px;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.sw input{width:48px;height:28px;accent-color:var(--tea2);cursor:pointer}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Figtree,sans-serif;padding:0 14px;cursor:pointer}
+.btn.pri{background:var(--tea2);color:#fff;border-color:var(--tea2)}
+#upd{margin:10px 0 0;font-size:15px;color:var(--soft);min-height:1.5em}
+.panel a{color:var(--ink)}
+.foot{font-size:13px;color:var(--soft);margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div><h1 id="title">铁观音 Tie Guan Yin</h1><p class="sub" id="sub"></p></div>
+    <button class="gear" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="steps" id="steps" aria-label="Session steps"></div>
+
+  <div class="cup">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id="g" cx="40%" cy="35%" r="70%">
+          <stop offset="0" stop-color="var(--glaze)"/><stop offset="1" stop-color="var(--glaze2)"/>
+        </radialGradient>
+        <radialGradient id="t" cx="45%" cy="40%" r="65%">
+          <stop offset="0" stop-color="#f0c766" stop-opacity=".55"/><stop offset="1" stop-color="#d59a2a" stop-opacity=".25"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="51" cy="53" rx="47" ry="46" fill="#000" opacity=".12"/>
+      <circle cx="50" cy="50" r="47" fill="url(#g)"/>
+      <circle cx="50" cy="50" r="46" fill="none" stroke="var(--rim)" stroke-width="1.6" opacity=".9"/>
+      <circle cx="50" cy="50" r="36" fill="url(#t)" id="pool" opacity="0"/>
+      <circle cx="50" cy="50" r="39" fill="none" stroke="var(--line)" stroke-width="4" opacity=".6"/>
+      <circle id="liq" cx="50" cy="50" r="39" fill="none" stroke="var(--tea)" stroke-width="4.5" stroke-linecap="round"
+        transform="rotate(-90 50 50)" stroke-dasharray="245.04" stroke-dashoffset="245.04" style="transition:stroke-dashoffset .25s linear"/>
+      <path d="M22 34 A33 33 0 0 1 40 18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>
+    </svg>
+    <div class="read"><div class="time" id="time">—</div><div class="lab" id="lab"></div></div>
+  </div>
+
+  <div class="ctl">
+    <button class="adj" id="minus" aria-label="Five seconds less">−5s</button>
+    <button class="main" id="go">Start</button>
+    <button class="adj" id="plus" aria-label="Five seconds more">+5s</button>
+  </div>
+
+  <div class="card">
+    <h2 id="h"></h2>
+    <p id="txt"></p>
+    <div class="facts" id="facts"></div>
+  </div>
+
+  <div class="row">
+    <select id="tea" aria-label="Tea"></select>
+    <button class="link" id="reset">New session</button>
+  </div>
+  <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sett">
+    <div class="panel">
+      <div class="ph"><h2 id="sett">Settings</h2><button class="x" id="close" aria-label="Close settings">×</button></div>
+      <div class="sec"><b>Theme</b>
+        <div class="seg" id="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+      </div>
+      <div class="sec"><label class="sw"><span><b>Temple sounds</b><br><small style="color:var(--soft);font-size:14px">Breeze and bells while steeping, a gong when it is time to pour</small></span><input type="checkbox" id="snd"></label></div>
+      <div class="sec"><b>Updates</b>
+        <div class="vrow"><span>Version <strong id="ver"></strong></span><button class="btn" id="chk">Check for updates</button></div>
+        <p id="upd" aria-live="polite"></p>
+        <button class="btn pri" id="doupd" hidden>Update now</button>
+      </div>
+      <p class="foot"><a href="https://github.com/dusiaclaw/Tea-cerimony">Source on GitHub</a> · GPL-3.0 licence</p>
+    </div>
+  </div>
+  <p class="note">Steep times follow the brewing guide you shared; adjust ±5s to taste and the change carries into this steep only. Keep the screen on while brewing — a soft breeze and distant temple bells play while it steeps, and a gong sounds when it is time to pour.</p>
+</div>
+
+<script>
+{
+const APP_VERSION='1.0.0';
+const VERSION_URL='https://raw.githubusercontent.com/dusiaclaw/Tea-cerimony/main/version.json';
+const TEAS={
+  tgy:{name:'铁观音 Tie Guan Yin',sub:'Oolong · celadon teapot · one vacuum packet',grams:'7–8 g · one packet',temp:'90–95 °C',rinse:5,
+    steeps:[20,15,20,32,45,58,72,88],
+    notes:['Leaves still opening up.','Often the most fragrant, floral infusion.','Full body now.','Add 10–15s each round from here.']},
+  gen:{name:'Loose-leaf (general)',sub:'Any tea · ¼–⅓ of the pot full of leaves',grams:'5–7 g',temp:'see the tea',rinse:5,
+    steeps:[20,27,34,41,48,55,62,70],
+    notes:['First infusion: short.','Add 5–10s each round as the leaves open.']}
+};
+const $=id=>document.getElementById(id);
+const C=245.04;
+let theme='auto',sound=true,teaKey='tgy',idx=0,dur=0,left=0,endAt=0,state='idle',tick=null,ac=null,lock=null,adj={};
+try{const s=JSON.parse(localStorage.getItem('gongfu')||'{}');if(TEAS[s.tea])teaKey=s.tea;if(Number.isInteger(s.idx))idx=s.idx;if(s.sound===false)sound=false;if(['auto','light','dark'].includes(s.theme))theme=s.theme}catch(e){}
+
+function steps(){
+  const t=TEAS[teaKey];
+  const a=[
+    {k:'Warm',h:'Warm the teaware',p:'Pour hot water into the celadon teapot, then into the glass pitcher, then into the four cups. Discard the water.'},
+    {k:'Leaves',h:'Add the leaves',p:teaKey==='tgy'?'Empty one whole packet into the warm teapot. The tight balls will expand a lot.':'Fill the teapot about ¼ to ⅓ with leaves.'},
+    {k:'Rinse',h:'Rinse — wake the tea',t:t.rinse,p:'Pour hot water just to cover the leaves, lid on, and pour it straight out into the pitcher. Discard. (Skip this for delicate green teas.)'}
+  ];
+  t.steeps.forEach((s,i)=>a.push({k:'Steep '+(i+1),h:'Steep '+(i+1),t:s,
+    p:'Fill the teapot, lid on, start the timer. When it chimes, pour everything into the glass pitcher, then into the cups. '+(t.notes[i]||t.notes[t.notes.length-1])}));
+  a.push({k:'Finish',h:'Leaves are spent',p:'When the flavour fades, the session is over. Tip the leaves out, rinse the teapot with hot water and let it air-dry with the lid off.'});
+  return a;
+}
+function save(){try{localStorage.setItem('gongfu',JSON.stringify({tea:teaKey,idx,sound,theme}))}catch(e){}}
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
+
+function render(){
+  const a=steps(),st=a[idx],t=TEAS[teaKey];
+  $('title').textContent=t.name;$('sub').textContent=t.sub;
+  $('steps').innerHTML=a.map((s,i)=>`<button data-i="${i}" class="${i===idx?'on':i<idx?'done':''}">${s.k}</button>`).join('');
+  const on=$('steps').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+  $('h').textContent=st.h;$('txt').textContent=st.p;
+  $('facts').innerHTML=[t.grams,t.temp,st.t?(dur||st.t)+' s':null].filter(Boolean).map(f=>`<span>${f}</span>`).join('');
+  document.body.classList.toggle('pour',state==='pour');
+  const timed=!!st.t;
+  $('minus').disabled=$('plus').disabled=!timed||state==='pour';
+  if(!timed){$('time').textContent=idx===a.length-1?'完':'·';$('lab').textContent=idx===a.length-1?'Enjoy':'No timer';
+    $('go').textContent=idx===a.length-1?'Start again':'Done →';ring(0);$('pool').setAttribute('opacity',0);return}
+  if(state==='idle'){dur=dur||st.t;left=dur;$('go').textContent='Start';$('lab').textContent=st.k+' · tap start'}
+  if(state==='run'){$('go').textContent='Pause';$('lab').textContent=st.k}
+  if(state==='paused'){$('go').textContent='Resume';$('lab').textContent='Paused'}
+  if(state==='pour'){$('go').textContent=idx===a.length-2?'Finish':'Next steep →';$('lab').textContent='Pour into the pitcher'}
+  $('time').textContent=state==='pour'?'Pour':fmt(left);
+  ring(state==='pour'?0:left/dur);
+  $('pool').setAttribute('opacity',state==='idle'?0:1);
+}
+function ring(f){$('liq').setAttribute('stroke-dashoffset',String(C*(1-Math.max(0,Math.min(1,f)))))}
+
+/* Sounds: all synthesised — soft breeze + distant temple wind bells while steeping, a gong when it is time to pour */
+let amb=null,bellT=null,master=null;
+function out(){if(!master){master=ac.createGain();master.gain.value=1;
+  const rev=ac.createConvolver(),len=ac.sampleRate*2.5,b=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  rev.buffer=b;const wet=ac.createGain();wet.gain.value=.35;
+  master.connect(ac.destination);master.connect(rev).connect(wet).connect(ac.destination)}return master}
+function tone(f,t0,dec,vol,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);
+  o.connect(g).connect(out());o.start(t0);o.stop(t0+dec+.05);return o}
+function bell(){if(!ac||!amb)return;
+  const notes=[1046.5,1174.7,1318.5,1568,1760,2093],n=1+Math.floor(Math.random()*3);
+  for(let k=0;k<n;k++){const f=notes[Math.floor(Math.random()*notes.length)],t0=ac.currentTime+k*(.18+Math.random()*.35),v=.018+Math.random()*.02;
+    tone(f,t0,3.2,v);tone(f*2.76,t0,1.4,v*.35);tone(f*5.4,t0,.6,v*.15)}
+  bellT=setTimeout(bell,2200+Math.random()*4200)}
+function ambient(on){
+  if(!on||!sound||!ac){if(amb){const a=amb;amb=null;const t=ac.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setTargetAtTime(.0001,t,.4);setTimeout(()=>{try{a.src.stop();a.lfo.stop()}catch(e){}},1500)}clearTimeout(bellT);return}
+  if(amb)return;
+  const len=ac.sampleRate*4,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.5}
+  const src=ac.createBufferSource();src.buffer=b;src.loop=true;
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.09;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);
+  const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+2);
+  src.connect(bp).connect(g).connect(out());src.start();lfo.start();amb={src,lfo,g};
+  bellT=setTimeout(bell,900)}
+function gong(){if(!ac)return;const t0=ac.currentTime+.05,f=82;
+  [[1,7,.22],[1.47,5.5,.12],[2.09,4.5,.09],[2.76,3.5,.07],[3.62,2.8,.05],[4.53,2,.035],[5.9,1.4,.02]].forEach(([r,dec,v],i)=>{
+    const o=tone(f*r,t0,dec,v,i?'sine':'triangle');o.frequency.setValueAtTime(f*r*1.012,t0);o.frequency.exponentialRampToValueAtTime(f*r,t0+1.2)});
+  const n=ac.createBufferSource(),len=ac.sampleRate*.3,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);n.buffer=b;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const g=ac.createGain();g.gain.value=.12;
+  n.connect(lp).connect(g).connect(out());n.start(t0)}
+function chime(){
+  try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400])}catch(e){}
+  ambient(false);
+  if(!ac)return;
+  if(sound)gong();
+  else [0,.35,.7].forEach((d,i)=>tone([880,1175,1568][i],ac.currentTime+d,1.2,.25));
+}
+async function wake(on){try{if(on&&!lock&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen');if(!on&&lock){await lock.release();lock=null}}catch(e){lock=null}}
+function loop(){left=(endAt-Date.now())/1000;
+  if(left<=0){clearInterval(tick);tick=null;left=0;state='pour';chime();wake(false)}render()}
+function start(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){ac=null}
+  endAt=Date.now()+left*1000;state='run';tick=setInterval(loop,200);wake(true);ambient(true);render()}
+function stop(){clearInterval(tick);tick=null;wake(false);if(ac)ambient(false)}
+function go(i){stop();idx=Math.max(0,Math.min(steps().length-1,i));state='idle';dur=0;save();render()}
+
+$('go').addEventListener('click',()=>{
+  const a=steps(),st=a[idx];
+  if(!st.t){go(idx===a.length-1?0:idx+1);return}
+  if(state==='idle'||state==='paused')start();
+  else if(state==='run'){stop();left=(endAt-Date.now())/1000;state='paused';render()}
+  else if(state==='pour')go(idx+1);
+});
+function nudge(d){const st=steps()[idx];if(!st.t||state==='pour')return;
+  const nd=Math.max(5,dur+d);left=Math.max(1,left+(nd-dur));dur=nd;if(state==='run')endAt=Date.now()+left*1000;render()}
+$('minus').addEventListener('click',()=>nudge(-5));
+$('plus').addEventListener('click',()=>nudge(5));
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+$('reset').addEventListener('click',()=>go(0));
+$('snd').checked=sound;
+$('snd').addEventListener('change',e=>{sound=e.target.checked;save();if(state==='run'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(ac)ambient(sound)}});
+function applyTheme(){const r=document.documentElement;if(theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',theme);
+  for(const b of $('theme').children)b.setAttribute('aria-pressed',String(b.dataset.v===theme))}
+$('theme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;theme=b.dataset.v;save();applyTheme()});
+applyTheme();
+/* Settings window + update check */
+let lastFocus=null;
+function openSet(){lastFocus=document.activeElement;$('sheet').hidden=false;$('close').focus();checkUpdate(false)}
+function closeSet(){$('sheet').hidden=true;if(lastFocus)lastFocus.focus()}
+$('gear').addEventListener('click',openSet);$('close').addEventListener('click',closeSet);
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))closeSet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSet()});
+$('ver').textContent=APP_VERSION;
+const newer=(a,b)=>{const p=v=>String(v).split('.').map(n=>parseInt(n,10)||0);const x=p(a),y=p(b);
+  for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+let checking=false;
+async function checkUpdate(loud){
+  if(checking)return;checking=true;
+  if(loud!==null){$('upd').textContent='Checking…';$('doupd').hidden=true}
+  try{
+    const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),v=String(j.version||'');
+    if(newer(v,APP_VERSION)){
+      $('upd').textContent='Version '+v+' is available'+(j.notes?': '+String(j.notes):'.');
+      $('doupd').hidden=false;$('gear').classList.add('dot');
+    }else if(loud!==null){$('upd').textContent='You have the latest version.';$('gear').classList.remove('dot')}
+  }catch(e){if(loud!==null)$('upd').textContent='Could not reach GitHub. Check your connection and try again.'}
+  checking=false}
+$('chk').addEventListener('click',()=>checkUpdate(true));
+$('doupd').addEventListener('click',async()=>{
+  $('upd').textContent='Updating…';
+  try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+  try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}
+  location.reload()});
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+checkUpdate(null);
+$('tea').innerHTML=Object.entries(TEAS).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');
+$('tea').value=teaKey;
+$('tea').addEventListener('change',e=>{teaKey=e.target.value;go(0)});
+document.addEventListener('visibilitychange',()=>{if(state==='run'){loop();if(!document.hidden)wake(true)}});
+if(idx>=steps().length)idx=0;
+render();
+}
+</script>
+</body>
+</html>
