@@ -1,4 +1,4 @@
 {
-  "version": "1.1.1",
-  "notes": "New celadon teapot app icon and a warm amber splash screen."
+  "version": "1.1.2",
+  "notes": "Fixes Update now so the new version always loads."
 }

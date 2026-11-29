@@ -4,7 +4,7 @@ A calm Gongfu cha steep timer for the phone. It guides a whole session step by s
 
 While a steep runs, a soft breeze and distant temple bells play, and a gong sounds when it is time to pour into the fairness pitcher. All sounds are generated in the browser, with no audio files.
 
-**Version:** 1.1.1
+**Version:** 1.1.2
 
 ## Features
 

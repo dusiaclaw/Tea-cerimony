@@ -156,8 +156,11 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
 
 <script>
 {
-const APP_VERSION='1.1.1';
-const VERSION_URL='https://raw.githubusercontent.com/dusiaclaw/Tea-cerimony/main/version.json';
+const APP_VERSION='1.1.2';
+// On GitHub Pages, ask the site itself, so an update is only offered once it is actually published there.
+const ON_PAGES=location.protocol==='https:'&&location.hostname.endsWith('github.io');
+const VERSION_URL=ON_PAGES?'version.json':'https://raw.githubusercontent.com/dusiaclaw/Tea-cerimony/main/version.json';
+let latest='';
 const TEAS={
   tgy:{name:'铁观音 Tie Guan Yin',sub:'Oolong · celadon teapot · one vacuum packet',grams:'7–8 g · one packet',temp:'90–95 °C',rinse:5,
     steeps:[20,15,20,32,45,58,72,88],
@@ -293,7 +296,7 @@ async function checkUpdate(loud){
   try{
     const r=await fetch(VERSION_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
-    const j=await r.json(),v=String(j.version||'');
+    const j=await r.json(),v=String(j.version||'');latest=v;
     if(newer(v,APP_VERSION)){
       $('upd').textContent='Version '+v+' is available'+(j.notes?': '+String(j.notes):'.');
       $('doupd').hidden=false;$('gear').classList.add('dot');
@@ -302,10 +305,16 @@ async function checkUpdate(loud){
   checking=false}
 $('chk').addEventListener('click',()=>checkUpdate(true));
 $('doupd').addEventListener('click',async()=>{
-  $('upd').textContent='Updating…';
-  try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+  $('upd').textContent='Updating…';$('doupd').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}
-  location.reload()});
+  try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+  // Fetch the page fresh, bypassing the browser cache, before reloading.
+  try{await fetch(location.pathname,{cache:'reload'});await fetch('index.html',{cache:'reload'})}catch(e){}
+  try{sessionStorage.setItem('tea-want',latest)}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(latest||Date.now())+location.hash)});
+try{const want=sessionStorage.getItem('tea-want');sessionStorage.removeItem('tea-want');
+  if(want&&newer(want,APP_VERSION)){$('gear').classList.add('dot');$('upd').textContent='GitHub is still publishing version '+want+'. Try Update now again in a minute.';$('doupd').hidden=false}
+  else if(want&&history.replaceState)history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 checkUpdate(null);
 const sp=$('splash');$('spv').textContent='· v'+APP_VERSION;let spDone=false;
