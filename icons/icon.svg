@@ -1,28 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
-      <stop offset="0" stop-color="#2f4d40"/><stop offset="1" stop-color="#162720"/>
-    </radialGradient>
-    <linearGradient id="glaze" x1="0" x2="1">
-      <stop offset="0" stop-color="#7fa98c"/><stop offset=".35" stop-color="#c3dccb"/><stop offset=".6" stop-color="#a8c9b2"/><stop offset="1" stop-color="#6e9a7d"/>
-    </linearGradient>
-    <radialGradient id="tea" cx="45%" cy="40%" r="70%">
-      <stop offset="0" stop-color="#e9b54a"/><stop offset="1" stop-color="#a8651a"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate(256 270) scale(.86) translate(-256 -270)">
-  <g fill="none" stroke="#e9f2ec" stroke-linecap="round" stroke-width="13" opacity=".85">
-    <path d="M222 214c-18-22 18-36 0-60s16-38 2-56"/>
-    <path d="M262 208c-20-24 20-40 0-66s18-42 2-62"/>
-    <path d="M300 214c-16-20 16-32 0-54"/>
-  </g>
-  <ellipse cx="256" cy="432" rx="112" ry="16" fill="#0b1511" opacity=".55"/>
-  <path d="M162 250 C162 340 196 414 256 414 C316 414 350 340 350 250 Z" fill="url(#glaze)"/>
-  <path d="M222 410 L228 428 H284 L290 410 Z" fill="#6e9a7d"/>
-  <ellipse cx="256" cy="250" rx="94" ry="20" fill="#e6f1e9"/>
-  <ellipse cx="256" cy="253" rx="82" ry="14" fill="url(#tea)"/>
-  <ellipse cx="236" cy="250" rx="26" ry="4" fill="#fff" opacity=".4"/>
-  <path d="M190 282 C192 330 206 368 230 390" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".35"/>
-  </g>
+<rect width="512" height="512" fill="#e7a63b"/>
+<circle cx="256" cy="256" r="196" fill="#f0b955"/>
+<g transform="translate(256 256) scale(.92) translate(-256 -256)">
+<ellipse cx="256" cy="402" rx="130" ry="14" fill="#a8661a" opacity=".45"/>
+<path d="M364 270c40-10 64-46 74-74l-26-8c-6 22-24 44-52 50z" fill="#3d6b55"/>
+<path d="M150 252c-44-8-60 30-50 62 8 26 36 38 58 34" fill="none" stroke="#3d6b55" stroke-width="20" stroke-linecap="round"/>
+<path d="M144 300c0-76 50-118 112-118s112 42 112 118c0 54-44 98-112 98s-112-44-112-98z" fill="#5f9478"/>
+<path d="M176 290c4-46 34-76 74-86" stroke="#9cc6ad" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M196 190c10-26 34-38 60-38s50 12 60 38z" fill="#3d6b55"/>
+<circle cx="256" cy="140" r="16" fill="#3d6b55"/>
+<path d="M214 110c-16-20 16-32 0-56M296 110c-16-20 16-32 0-56" stroke="#fff6e2" stroke-width="11" fill="none" stroke-linecap="round"/>
+</g>
 </svg>
