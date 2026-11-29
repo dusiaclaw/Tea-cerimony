@@ -31,7 +31,17 @@ h1{font:700 30px/1.05 "Noto Serif SC",serif;margin:0;text-wrap:balance}
 .steps button{flex:none;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:999px;padding:6px 12px;font:600 13px Figtree,sans-serif;min-height:34px;cursor:pointer}
 .steps button.done{color:var(--ink);background:var(--glaze)}
 .steps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cup{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:18px auto 8px}
+.cup{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:18px auto 8px;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent;user-select:none}
+.cup:focus-visible{outline:3px solid var(--tea);outline-offset:4px}
+.cup:active svg{transform:scale(.985)}
+.notice{display:grid;gap:10px;margin-top:14px}
+.notice>div{border-left:3px solid var(--tea);padding:2px 0 2px 12px}
+.notice b{font-size:14px;color:var(--soft)}
+.notice p{margin:2px 0 0}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;background:var(--bg);border-radius:14px;padding:4px;text-align:center}
+.step button{min-height:44px;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:700 20px Figtree,sans-serif;cursor:pointer}
+.step button:disabled{opacity:.35}
+.step output{font:700 20px Figtree,sans-serif}
 .cup svg{position:absolute;inset:0;width:100%;height:100%}
 .read{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .time{font:700 clamp(56px,18vw,84px)/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -98,7 +108,7 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
   </div>
   <div class="steps" id="steps" aria-label="Session steps"></div>
 
-  <div class="cup">
+  <div class="cup" id="cup" role="button" tabindex="0" aria-label="Start or pause the timer">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <defs>
         <radialGradient id="g" cx="40%" cy="35%" r="70%">
@@ -129,6 +139,10 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
   <div class="card">
     <h2 id="h"></h2>
     <p id="txt"></p>
+    <div class="notice" id="notice" hidden>
+      <div><b>What to notice</b><p id="taste"></p></div>
+      <div><b>Did you know?</b><p id="fact"></p></div>
+    </div>
     <div class="facts" id="facts"></div>
   </div>
 
@@ -141,6 +155,9 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
       <div class="ph"><h2 id="sett">Settings</h2><button class="x" id="close" aria-label="Close settings">×</button></div>
       <div class="sec"><b>Theme</b>
         <div class="seg" id="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+      </div>
+      <div class="sec"><b>Steeps per ceremony</b>
+        <div class="step"><button id="sMinus" aria-label="Fewer steeps">−</button><output id="sCount" aria-live="polite"></output><button id="sPlus" aria-label="More steeps">+</button></div>
       </div>
       <div class="sec"><label class="sw"><span><b>Temple sounds</b><br><small style="color:var(--soft);font-size:14px">Breeze and bells while steeping, a gong when it is time to pour</small></span><input type="checkbox" id="snd"></label></div>
       <div class="sec"><b>Updates</b>
@@ -156,23 +173,45 @@ select{font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1p
 
 <script>
 {
-const APP_VERSION='1.1.3';
+const APP_VERSION='1.2.0';
 // On GitHub Pages, ask the site itself, so an update is only offered once it is actually published there.
 const ON_PAGES=location.protocol==='https:'&&location.hostname.endsWith('github.io');
 const VERSION_URL=ON_PAGES?'version.json':'https://raw.githubusercontent.com/dusiaclaw/Tea-cerimony/main/version.json';
 let latest='';
 const TEAS={
   tgy:{name:'铁观音 Tie Guan Yin',sub:'Oolong · celadon teapot · one vacuum packet',grams:'7–8 g · one packet',temp:'90–95 °C',rinse:5,
-    steeps:[20,15,20,32,45,58,72,88],
-    notes:['Leaves still opening up.','Often the most fragrant, floral infusion.','Full body now.','Add 10–15s each round from here.']},
+    steeps:[20,15,20,32,45,58,72,88],inc:15,
+    taste:[[1,'Lighter and a little thin — the tightly rolled balls are only just opening.'],
+      [2,'The peak begins: the most floral, orchid-like aroma, full body and a creamy texture. If it tastes bitter, take 5 seconds off with the −5s button.'],
+      [3,'Still at its peak — floral, full and creamy. Smell the empty cup too: the aroma lingers on the porcelain.'],
+      [4,'Less aroma now, but smoother and sweeter, sometimes with a mineral edge. Notice the sweet aftertaste rising in your throat (huigan).'],
+      [7,'Gradually thinner and more watery. When it tastes of little more than warm water, the leaves are spent.']]},
   gen:{name:'Loose-leaf (general)',sub:'Any tea · ¼–⅓ of the pot full of leaves',grams:'5–7 g',temp:'see the tea',rinse:5,
-    steeps:[20,27,34,41,48,55,62,70],
-    notes:['First infusion: short.','Add 5–10s each round as the leaves open.']}
+    steeps:[20,27,34,41,48,55,62,70],inc:8,
+    taste:[[1,'Usually lighter while the leaves open up.'],
+      [2,'Often the fullest, most aromatic pours. If it turns bitter, take 5 seconds off with the −5s button.'],
+      [4,'Softer and sweeter; the aroma fades while the aftertaste stays.'],
+      [7,'Thinner and more watery — the leaves are close to spent.']]}
 };
+const FACTS=[
+  'Gongfu (功夫) means “done with skill and effort” — small pots, lots of leaf and short steeps.',
+  'Tie Guan Yin means “Iron Goddess of Mercy”. It comes from Anxi in Fujian, where legend says the goddess Guanyin showed a farmer the tea bush in a dream.',
+  'The glass pitcher is a gongdaobei, a “fairness cup”: pouring everything into it first gives every cup the same strength.',
+  'In southern China, tapping two bent fingers on the table quietly thanks whoever pours your tea.',
+  'Oolong is partly oxidised, sitting between green and black tea. Tie Guan Yin can be light and floral or roasted and toasty.',
+  'Those little balls are made by wrapping the leaves in cloth and rolling them again and again, so they unfurl slowly over many steeps.',
+  'Celadon (青瓷, qingci) glazes have been made in China for well over a thousand years; their jade green was prized because jade was.',
+  'Huigan (回甘) is the sweetness that comes back in your throat after you swallow — a sign of good tea.',
+  'At the end, open the teapot and unfold a leaf: good Tie Guan Yin often shows whole leaves, sometimes still joined to the stem.'
+];
+const STEEP_MIN=3,STEEP_MAX=15;
+let nSteeps=8;
+function schedule(t){const a=[];for(let i=0;i<nSteeps;i++)a.push(i<t.steeps.length?t.steeps[i]:t.steeps[t.steeps.length-1]+t.inc*(i-t.steeps.length+1));return a}
+function tasteFor(t,n){let r='';for(const [from,txt] of t.taste)if(n>=from)r=txt;return r}
 const $=id=>document.getElementById(id);
 const C=245.04;
 let theme='auto',sound=true,teaKey='tgy',idx=0,dur=0,left=0,endAt=0,state='idle',tick=null,ac=null,lock=null,adj={};
-try{const s=JSON.parse(localStorage.getItem('gongfu')||'{}');if(TEAS[s.tea])teaKey=s.tea;if(Number.isInteger(s.idx))idx=s.idx;if(s.sound===false)sound=false;if(['auto','light','dark'].includes(s.theme))theme=s.theme}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('gongfu')||'{}');if(TEAS[s.tea])teaKey=s.tea;if(Number.isInteger(s.idx))idx=s.idx;if(s.sound===false)sound=false;if(['auto','light','dark'].includes(s.theme))theme=s.theme;if(Number.isInteger(s.steeps)&&s.steeps>=STEEP_MIN&&s.steeps<=STEEP_MAX)nSteeps=s.steeps}catch(e){}
 
 function steps(){
   const t=TEAS[teaKey];
@@ -181,12 +220,13 @@ function steps(){
     {k:'Leaves',h:'Add the leaves',p:teaKey==='tgy'?'Empty one whole packet into the warm teapot. The tight balls will expand a lot.':'Fill the teapot about ¼ to ⅓ with leaves.'},
     {k:'Rinse',h:'Rinse — wake the tea',t:t.rinse,p:'Pour hot water just to cover the leaves, lid on, and pour it straight out into the pitcher. Discard. (Skip this for delicate green teas.)'}
   ];
-  t.steeps.forEach((s,i)=>a.push({k:'Steep '+(i+1),h:'Steep '+(i+1),t:s,
-    p:'Fill the teapot, lid on, start the timer. When it chimes, pour everything into the glass pitcher, then into the cups. '+(t.notes[i]||t.notes[t.notes.length-1])}));
+  schedule(t).forEach((s,i)=>a.push({k:'Steep '+(i+1),h:'Steep '+(i+1)+' of '+nSteeps,t:s,
+    p:'Fill the teapot, lid on, and tap the cup or Start. When the gong sounds, pour everything into the glass pitcher, then into the cups.',
+    taste:tasteFor(t,i+1),fact:FACTS[i%FACTS.length]}));
   a.push({k:'Finish',h:'Leaves are spent',p:'When the flavour fades, the session is over. Tip the leaves out, rinse the teapot with hot water and let it air-dry with the lid off.'});
   return a;
 }
-function save(){try{localStorage.setItem('gongfu',JSON.stringify({tea:teaKey,idx,sound,theme}))}catch(e){}}
+function save(){try{localStorage.setItem('gongfu',JSON.stringify({tea:teaKey,idx,sound,theme,steeps:nSteeps}))}catch(e){}}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s)};
 
 function render(){
@@ -195,6 +235,7 @@ function render(){
   $('steps').innerHTML=a.map((s,i)=>`<button data-i="${i}" class="${i===idx?'on':i<idx?'done':''}">${s.k}</button>`).join('');
   const on=$('steps').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   $('h').textContent=st.h;$('txt').textContent=st.p;
+  $('notice').hidden=!st.taste;$('taste').textContent=st.taste||'';$('fact').textContent=st.fact||'';
   $('facts').innerHTML=[t.grams,t.temp,st.t?(dur||st.t)+' s':null].filter(Boolean).map(f=>`<span>${f}</span>`).join('');
   document.body.classList.toggle('pour',state==='pour');
   const timed=!!st.t;
@@ -260,6 +301,16 @@ function start(){
 function stop(){clearInterval(tick);tick=null;wake(false);if(ac)ambient(false)}
 function go(i){stop();idx=Math.max(0,Math.min(steps().length-1,i));state='idle';dur=0;save();render()}
 
+function steepsUI(){$('sCount').textContent=nSteeps;$('sMinus').disabled=nSteeps<=STEEP_MIN;$('sPlus').disabled=nSteeps>=STEEP_MAX}
+function setSteeps(n){n=Math.max(STEEP_MIN,Math.min(STEEP_MAX,n));if(n===nSteeps)return;
+  const onFinish=idx===steps().length-1;nSteeps=n;const last=steps().length-1;
+  if(onFinish||idx>last){if(state!=='idle')stop();idx=Math.min(idx,last);if(onFinish)idx=last;state='idle';dur=0}
+  save();steepsUI();render()}
+$('sMinus').addEventListener('click',()=>setSteeps(nSteeps-1));
+$('sPlus').addEventListener('click',()=>setSteeps(nSteeps+1));
+steepsUI();
+$('cup').addEventListener('click',()=>$('go').click());
+$('cup').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('go').click()}});
 $('go').addEventListener('click',()=>{
   const a=steps(),st=a[idx];
   if(!st.t){go(idx===a.length-1?0:idx+1);return}

@@ -1,5 +1,5 @@
 // Offline cache for Tea Ceremony. Bump VERSION together with APP_VERSION in index.html and version.json.
-const VERSION = '1.1.3';
+const VERSION = '1.2.0';
 const CACHE = 'tea-ceremony-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest?v=1.1.3', 'icons/teapot.svg', 'icons/teapot-192.png', 'icons/teapot-512.png', 'icons/teapot-180.png'];
 
