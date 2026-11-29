@@ -4,7 +4,7 @@ A calm Gongfu cha steep timer for the phone. It guides a whole session step by s
 
 While a steep runs, a soft breeze and distant temple bells play, and a gong sounds when it is time to pour into the fairness pitcher. All sounds are generated in the browser, with no audio files.
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 
 ## Features
 
@@ -12,6 +12,7 @@ While a steep runs, a soft breeze and distant temple bells play, and a gong soun
 - Big cup timer with ±5 s adjustment for the current steep
 - Temple sounds (breeze, wind bells, gong) with an on/off switch, plus vibration on phones that support it
 - Settings window: theme (Auto / Light / Dark), sounds, version number and **Check for updates**
+- Opening splash screen and a celadon tea-cup app icon
 - Works offline and installs to the home screen (Progressive Web App)
 - Remembers your tea, step and settings on the device
 
